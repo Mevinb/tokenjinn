@@ -206,12 +206,29 @@ export function parseTokenInput(raw: string): number[] {
   const trimmed = raw.trim();
   if (!trimmed) return [];
 
-  const matches = trimmed.match(/\d+/g);
-  if (!matches) return [];
+  if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
+    try {
+      const parsed: unknown = JSON.parse(trimmed);
+      if (Array.isArray(parsed)) {
+        return parsed.filter(
+          (item): item is number =>
+            typeof item === "number" && Number.isSafeInteger(item) && item >= 0,
+        );
+      }
+    } catch {
+      // Fall through to delimiter-based parsing for malformed bracketed input.
+    }
+  }
+
+  const body =
+    trimmed.startsWith("[") && trimmed.endsWith("]")
+      ? trimmed.slice(1, -1)
+      : trimmed;
 
   const result: number[] = [];
-  for (const m of matches) {
-    const num = Number.parseInt(m, 10);
+  for (const token of body.split(/[\s,]+/)) {
+    if (!/^\d+$/.test(token)) continue;
+    const num = Number(token);
     if (Number.isSafeInteger(num) && num >= 0) {
       result.push(num);
     }
